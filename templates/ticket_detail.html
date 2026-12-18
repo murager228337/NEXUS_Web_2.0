@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="topline">
+  <div>
+    <div class="eyebrow">TICKET #{{ ticket[0] }} / DETAILS</div>
+    <h1>{{ ticket[1] }}</h1>
+    <p>Author: <b>{{ ticket[8] }}</b> · Assigned: <b>{{ ticket[9] or 'Unassigned' }}</b> · SLA Due: <b>{{ ticket[10] or 'N/A' }}</b></p>
+  </div>
+  <a href="{{ url_for('tickets') }}" class="secondary buttonlink">← Back to Tickets</a>
+</div>
+
+<section class="panel">
+  <div class="tags" style="margin-bottom:12px;">
+    <span class="pill {{ ticket[5]|lower|replace(' ','-') }}">{{ ticket[5] }}</span>
+    <span class="tag">{{ ticket[3] }}</span>
+    <span class="tag priority-{{ ticket[4]|lower }}">● {{ ticket[4] }} Priority</span>
+    <span class="tag">Created: {{ ticket[11] }}</span>
+  </div>
+  <p style="white-space:pre-wrap;line-height:1.6;">{{ ticket[2] }}</p>
+
+  {% if current_user.role in ['Admin', 'IT Support'] %}
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;">
+    <form action="{{ url_for('assign_ticket', ticket_id=ticket[0]) }}" method="post">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <button type="submit" class="secondary">👤 Assign to Me</button>
+    </form>
+    <form class="status-form" action="{{ url_for('update_status', ticket_id=ticket[0]) }}" method="post">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <select name="status">
+        {% for s in statuses %}<option {% if ticket[5]==s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+      </select>
+      <button type="submit" class="primary">Update Status</button>
+    </form>
+  </div>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <h2>Discussion & Comments ({{ comments|length }})</h2>
+  <div style="display:flex;flex-direction:column;gap:10px;margin:14px 0;">
+    {% for c in comments %}
+    <div style="padding:12px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid {% if c[4] %}#f59e0b{% else %}rgba(255,255,255,0.08){% endif %};">
+      <div style="display:flex;justify-content:space-between;font-size:0.85rem;opacity:0.8;margin-bottom:6px;">
+        <span><b>{{ c[1] }}</b> ({{ c[2] }}) {% if c[4] %}<strong style="color:#f59e0b;">[INTERNAL STAFF NOTE]</strong>{% endif %}</span>
+        <span>{{ c[5] }}</span>
+      </div>
+      <div style="white-space:pre-wrap;">{{ c[3] }}</div>
+    </div>
+    {% else %}
+    <div class="empty">No comments yet. Start the conversation below.</div>
+    {% endfor %}
+  </div>
+
+  <form action="{{ url_for('add_ticket_comment', ticket_id=ticket[0]) }}" method="post">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Add a Comment
+      <textarea name="body" rows="3" maxlength="2000" placeholder="Write your message..." required></textarea>
+    </label>
+    {% if current_user.role in ['Admin', 'IT Support'] %}
+    <label style="display:flex;align-items:center;gap:8px;margin:8px 0;cursor:pointer;">
+      <input type="checkbox" name="is_internal" value="1" style="width:auto;">
+      <span>Internal note (visible only to IT Support & Admin)</span>
+    </label>
+    {% endif %}
+    <button class="primary" type="submit">Send Comment</button>
+  </form>
+</section>
+
+<section class="panel">
+  <h2>Audit History</h2>
+  <div style="display:flex;flex-direction:column;gap:6px;margin-top:10px;font-size:0.9rem;">
+    {% for h in history %}
+    <div style="padding:8px 12px;border-radius:8px;background:rgba(255,255,255,0.02);">
+      <b>{{ h[4] }}</b> — <b>{{ h[3] }}</b> changed <code>{{ h[0] }}</code>:
+      <span style="opacity:0.7;">{{ h[1] or 'None' }}</span> → <b>{{ h[2] }}</b>
+    </div>
+    {% else %}
+    <div class="empty">No history records yet.</div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

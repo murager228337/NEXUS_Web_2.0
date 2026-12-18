@@ -1,0 +1,111 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="topline">
+  <div>
+    <div class="eyebrow">WORKSPACE / TICKETS</div>
+    <h1>Ticket Management</h1>
+    <p>Create, view and manage support requests.</p>
+  </div>
+  <a href="{{ url_for('dashboard') }}" class="secondary buttonlink">← Dashboard</a>
+</div>
+
+<section class="panel form-panel">
+  <h2>Create New Ticket</h2>
+  <p>Describe the issue so our team can help you.</p>
+  <form action="{{ url_for('create_ticket') }}" method="post">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Ticket Title
+      <input name="title" maxlength="150" placeholder="Example: Internet connection problem" required>
+    </label>
+    <label>Description
+      <textarea name="description" rows="3" maxlength="5000" placeholder="Describe the problem in detail..." required></textarea>
+    </label>
+    <div class="form-grid">
+      <label>Category
+        <select name="category">
+          {% for c in categories %}<option>{{ c }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Priority
+        <select name="priority">
+          {% for p in priorities %}<option>{{ p }}</option>{% endfor %}
+        </select>
+      </label>
+    </div>
+    <button class="primary" type="submit">+ Create Ticket</button>
+  </form>
+</section>
+
+<section class="panel">
+  <div class="panel-heading">
+    <div>
+      <h2>All Tickets</h2>
+      <p>Browse and track your support requests</p>
+    </div>
+    <a class="secondary buttonlink" href="{{ url_for('tickets') }}">↻ Refresh</a>
+  </div>
+
+  <form class="filters" method="get">
+    <input name="q" value="{{ q }}" placeholder="Search tickets...">
+    <select name="status">
+      <option value="">All statuses</option>
+      {% for s in statuses %}
+      <option value="{{ s }}" {% if s==selected_status %}selected{% endif %}>{{ s }}</option>
+      {% endfor %}
+    </select>
+    <button class="secondary" type="submit">Filter</button>
+  </form>
+
+  <div class="ticket-grid">
+    {% for t in tickets %}
+    <article class="ticket-card">
+      <div class="ticket-top">
+        <span class="ticket-id">#{{ t[0] }}</span>
+        <span class="pill {{ t[5]|lower|replace(' ','-') }}">{{ t[5] }}</span>
+      </div>
+
+      <h3><a href="{{ url_for('ticket_detail', ticket_id=t[0]) }}" style="color:inherit;text-decoration:none;">{{ t[1] }}</a></h3>
+      <p class="ticket-description">{{ t[2] }}</p>
+
+      <div class="tags">
+        <span class="tag">{{ t[3] }}</span>
+        <span class="tag priority-{{ t[4]|lower }}">● {{ t[4] }} Priority</span>
+        <span class="tag">By: {{ t[7] }}</span>
+        <span class="tag">Assigned: {{ t[8] or 'Unassigned' }}</span>
+        {% if t[9] %}<span class="tag">SLA: {{ t[9] }}</span>{% endif %}
+      </div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+        <a href="{{ url_for('ticket_detail', ticket_id=t[0]) }}" class="primary buttonlink">💬 Open & Details</a>
+
+        <form class="status-form" action="{{ url_for('duplicate_ticket', ticket_id=t[0]) }}" method="post">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <button type="submit" class="secondary">⧉ Duplicate</button>
+        </form>
+
+        {% if current_user.role in ['Admin', 'IT Support'] %}
+        <form class="status-form" action="{{ url_for('assign_ticket', ticket_id=t[0]) }}" method="post">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <button type="submit" class="secondary">👤 Assign to me</button>
+        </form>
+        {% endif %}
+      </div>
+
+      {% if current_user.role in ['Admin', 'IT Support'] %}
+      <form class="status-form" action="{{ url_for('update_status', ticket_id=t[0]) }}" method="post" style="margin-top:8px;">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <select name="status">
+          {% for s in statuses %}
+          <option {% if t[5]==s %}selected{% endif %}>{{ s }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="secondary">Update</button>
+      </form>
+      {% endif %}
+    </article>
+    {% else %}
+    <div class="empty">No matching tickets found.</div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

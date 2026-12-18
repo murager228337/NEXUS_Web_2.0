@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="topline">
+  <div>
+    <div class="eyebrow">ADMIN / ACCESS CONTROL</div>
+    <h1>Users & Role Management</h1>
+    <p>Create accounts, assign RBAC roles, and unlock or deactivate users.</p>
+  </div>
+  <a href="{{ url_for('dashboard') }}" class="secondary buttonlink">← Dashboard</a>
+</div>
+
+<section class="panel form-panel">
+  <h2>Create New User</h2>
+  <p>Password policy: minimum 10 characters, uppercase, lowercase, digit, and special character.</p>
+  <form action="{{ url_for('admin_users') }}" method="post">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="action" value="create">
+    <div class="form-grid">
+      <label>Username<input name="username" minlength="3" maxlength="50" required></label>
+      <label>Email<input type="email" name="email" required></label>
+      <label>Strong Password<input type="password" name="password" minlength="10" required></label>
+      <label>Role
+        <select name="role">
+          <option value="User">User</option>
+          <option value="IT Support">IT Support</option>
+          <option value="Admin">Admin</option>
+        </select>
+      </label>
+    </div>
+    <button class="primary" type="submit">+ Create User</button>
+  </form>
+</section>
+
+<section class="panel">
+  <h2>Registered Accounts</h2>
+  <div style="overflow-x:auto;margin-top:12px;">
+    <table style="width:100%;border-collapse:collapse;text-align:left;">
+      <thead>
+        <tr style="border-bottom:1px solid rgba(255,255,255,0.1);opacity:0.7;">
+          <th style="padding:10px;">ID</th>
+          <th style="padding:10px;">Username</th>
+          <th style="padding:10px;">Email</th>
+          <th style="padding:10px;">Role</th>
+          <th style="padding:10px;">Status</th>
+          <th style="padding:10px;">Failed Logins</th>
+          <th style="padding:10px;">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr style="border-bottom:1px solid rgba(255,255,255,0.06);">
+          <td style="padding:10px;">#{{ u[0] }}</td>
+          <td style="padding:10px;"><b>{{ u[1] }}</b></td>
+          <td style="padding:10px;">{{ u[2] }}</td>
+          <td style="padding:10px;">
+            <form action="{{ url_for('admin_users') }}" method="post" style="display:flex;gap:8px;align-items:center;">
+              <input type="hidden" name="csrf" value="{{ csrf }}">
+              <input type="hidden" name="action" value="update">
+              <input type="hidden" name="user_id" value="{{ u[0] }}">
+              <select name="role">
+                {% for r in ['User', 'IT Support', 'Admin'] %}
+                <option value="{{ r }}" {% if u[3]==r %}selected{% endif %}>{{ r }}</option>
+                {% endfor %}
+              </select>
+          </td>
+          <td style="padding:10px;">
+              <select name="is_active">
+                <option value="1" {% if u[4]==1 %}selected{% endif %}>Active</option>
+                <option value="0" {% if u[4]==0 %}selected{% endif %}>Blocked</option>
+              </select>
+          </td>
+          <td style="padding:10px;">{{ u[5] }}</td>
+          <td style="padding:10px;">
+              <button type="submit" class="secondary">Save & Unlock</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
