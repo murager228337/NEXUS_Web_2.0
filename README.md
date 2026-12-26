@@ -31,3 +31,6 @@
 
 ## Ссылка на видео:
 https://github.com/murager228337/NEXUS_Web_2.0/releases/tag/v2.0
+
+## Ссылка на видео защиты проекта:
+https://github.com/murager228337/NEXUS_Web_2.0/releases/tag/v2.0.0
